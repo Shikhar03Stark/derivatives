@@ -1,5 +1,5 @@
 add_rules("mode.debug", "mode.release")
-add_rules("plugin.compile_commands.autoupdate", {outputdir = ".vscode"})
+add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
 set_languages("c++23")
 set_warnings("all", "extra")
@@ -9,11 +9,26 @@ if is_mode("debug") then
     set_policy("build.sanitizer.undefined", true)
 end
 
+add_requires("gtest", {configs = {main = true}})
 
 target("derivatives")
-    set_kind("binary")
-    add_includedirs("include/")
+    set_kind("static")
+    add_includedirs("include", {public = true})
+    add_headerfiles("include/(derivatives/*.hpp)")
     add_files("src/*.cpp")
+
+target("playground")
+    set_kind("binary")
+    add_files("playground/*.cpp")
+    add_deps("derivatives")
+
+target("tests")
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_deps("derivatives")
+    add_packages("gtest")
+    add_tests("default")
 
 --
 -- If you want to known more usage about xmake, please see https://xmake.io

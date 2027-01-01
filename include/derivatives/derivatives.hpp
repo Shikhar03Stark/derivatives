@@ -44,8 +44,9 @@ namespace derivatives {
         : Value(data, track, ValueOp::IDENTITY) {}
 
         void backward();
-        double grad();
-        double data();
+        double grad() const;
+        double data() const;
+        void reset();
 
         // helper funcs
         Value pow(double exponent) {

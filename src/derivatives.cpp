@@ -1,5 +1,9 @@
 #include <derivatives/derivatives.hpp>
 #include <cmath>
+#include <unordered_set>
+#include <vector>
+#include <stack>
+#include <ranges>
 
 namespace derivatives
 {
@@ -144,9 +148,29 @@ namespace derivatives
 
     void Value::backward()
     {
+        std::vector<Value::Node*> topoNodes;
+        std::unordered_set<Value::Node*> visited;
+
+        auto postOrder = [&](this auto&& self, Value::Node* node){
+            if (!node || !node->track || !visited.insert(node).second) return;
+            self(node->lhs.get());
+            self(node->rhs.get());
+            topoNodes.push_back(node);
+        };
+
+        if (_node) {
+            postOrder(_node.get());
+            // seed
+            _node->gradient = 1.0;
+        }
+
+        for(const auto& node: topoNodes | std::views::reverse) {
+            if (node->backfn) node->backfn(*node);
+        }
+
     }
 
-    double Value::grad()
+    double Value::grad() const
     {
         if (this->_node)
         {
@@ -154,12 +178,28 @@ namespace derivatives
         }
         return 0;
     }
-    double Value::data()
+    double Value::data() const
     {
         if (this->_node)
         {
             return this->_node->data;
         }
         return 0;
+    }
+
+    void Value::reset()
+    {
+        std::unordered_set<Node *> visited;
+        auto dfs = [&visited](this auto &&self, Node *node) -> void
+        {
+            if (!node || !visited.insert(node).second)
+            {
+                return;
+            }
+            node->gradient = 0.0;
+            self(node->lhs.get());
+            self(node->rhs.get());
+        };
+        dfs(_node.get());
     }
 }
